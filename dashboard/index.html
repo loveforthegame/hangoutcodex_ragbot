@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Codex Bot — Dashboard</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235865f2'/%3E%3Ccircle cx='16' cy='7' r='2' fill='white'/%3E%3Crect x='15' y='9' width='2' height='3' rx='1' fill='white' opacity='0.6'/%3E%3Crect x='6' y='12' width='20' height='13' rx='5' fill='white' opacity='0.15'/%3E%3Ccircle cx='12' cy='18' r='2.5' fill='white'/%3E%3Ccircle cx='20' cy='18' r='2.5' fill='white'/%3E%3Crect x='12' y='23' width='8' height='2' rx='1' fill='white' opacity='0.5'/%3E%3C/svg%3E"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0c0d10;--surface:#13151b;--surface2:#1a1d26;--border:#21242f;--border2:#2a2e3d;
+  --accent:#5865f2;--accent-hover:#4752c4;--accent-bg:rgba(88,101,242,0.1);
+  --green:#3ba55d;--green-bg:rgba(59,165,93,0.12);
+  --red:#ed4245;--red-bg:rgba(237,66,69,0.12);
+  --yellow:#faa61a;--yellow-bg:rgba(250,166,26,0.12);
+  --text:#e3e5e8;--text2:#b5bac1;--muted:#4e5058;
+  --sans:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
+}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;font-size:14px;line-height:1.5}
+.header{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50}
+.header-left{display:flex;align-items:center;gap:10px}
+.header-logo{width:28px;height:28px;background:var(--accent);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.header-title{font-weight:700;font-size:15px}
+.header-right{display:flex;align-items:center;gap:8px}
+.conn-badge{font-family:var(--mono);font-size:11px;padding:4px 10px;border-radius:100px;display:flex;align-items:center;gap:5px}
+.conn-badge.ok{background:var(--green-bg);color:var(--green)}
+.conn-badge.fail{background:var(--red-bg);color:var(--red)}
+.conn-badge.idle{background:var(--surface2);color:var(--muted);border:1px solid var(--border2)}
+.status-dot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:breathe 2.5s infinite}
+@keyframes breathe{0%,100%{opacity:1}50%{opacity:.3}}
+.setup-btn{font-family:var(--mono);font-size:11px;padding:6px 12px;border-radius:6px;border:1px solid var(--border2);background:transparent;color:var(--text2);cursor:pointer;transition:all .15s}
+.setup-btn:hover{border-color:var(--accent);color:var(--text)}
+.layout{display:flex;flex:1;overflow:hidden;height:calc(100vh - 53px)}
+.sidebar{width:220px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:16px 0;flex-shrink:0}
+.sidebar-label{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--muted);padding:8px 16px 4px;text-transform:uppercase}
+.nav-btn{display:flex;align-items:center;gap:10px;padding:8px 16px;cursor:pointer;color:var(--text2);font-weight:500;font-size:13px;border-left:2px solid transparent;transition:all .12s;width:100%;background:none;border-top:none;border-bottom:none;border-right:none;text-align:left}
+.nav-btn:hover{color:var(--text);background:var(--accent-bg)}
+.nav-btn.active{color:var(--text);border-left-color:var(--accent);background:var(--accent-bg)}
+.nav-icon{font-size:15px;width:18px;text-align:center}
+.nav-badge{margin-left:auto;background:var(--red);color:#fff;font-family:var(--mono);font-size:10px;padding:1px 6px;border-radius:100px}
+.main{flex:1;overflow-y:auto;padding:28px 32px}
+.page{display:none}
+.page.active{display:block}
+.page-header{margin-bottom:24px}
+.page-title{font-size:20px;font-weight:700;margin-bottom:4px}
+.page-desc{color:var(--text2);font-size:13px}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 20px}
+.stat-label{font-family:var(--mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.stat-num{font-size:30px;font-weight:700}
+.stat-num.green{color:var(--green)}
+.stat-num.red{color:var(--red)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:16px}
+.card-title{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:16px}
+.tab-bar{display:flex;gap:2px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:3px;width:fit-content;margin-bottom:20px}
+.tab-btn{font-family:var(--mono);font-size:12px;padding:6px 14px;border-radius:6px;border:none;background:transparent;color:var(--muted);cursor:pointer;transition:all .12s}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{background:var(--surface2);color:var(--text)}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+.field{margin-bottom:14px}
+.label-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px}
+label{display:block;font-family:var(--mono);font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+.char-count{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.char-count.warn{color:var(--yellow)}
+.char-count.ok{color:var(--green)}
+input[type=text],input[type=password],input[type=url],textarea{width:100%;background:var(--bg);border:1px solid var(--border2);border-radius:7px;padding:9px 12px;color:var(--text);font-family:var(--mono);font-size:13px;transition:border-color .15s;resize:vertical}
+input:focus,textarea:focus{outline:none;border-color:var(--accent)}
+input.err,textarea.err{border-color:var(--red) !important}
+input::placeholder,textarea::placeholder{color:var(--muted)}
+textarea{line-height:1.6}
+.field-err{font-family:var(--mono);font-size:11px;color:var(--red);margin-top:4px;display:none}
+.field-err.show{display:block}
+.file-drop{border:2px dashed var(--border2);border-radius:8px;padding:28px 20px;text-align:center;cursor:pointer;transition:all .2s;margin-bottom:14px;position:relative}
+.file-drop:hover,.file-drop.dragging{border-color:var(--accent);background:var(--accent-bg)}
+.file-drop input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.file-drop-label{font-family:var(--mono);font-size:12px;color:var(--muted);pointer-events:none}
+.file-drop-label b{color:var(--accent)}
+.btn{font-family:var(--sans);font-weight:600;font-size:13px;padding:9px 18px;border-radius:7px;border:none;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:7px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover:not(:disabled){background:var(--accent-hover)}
+.btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border2)}
+.btn-ghost:hover:not(:disabled){background:var(--border2)}
+.btn-danger{background:var(--red-bg);color:var(--red);border:1px solid rgba(237,66,69,.25)}
+.btn-danger:hover:not(:disabled){background:rgba(237,66,69,.2)}
+.btn-sm{padding:5px 12px;font-size:12px}
+.success-box{background:var(--green-bg);border:1px solid rgba(59,165,93,.3);border-radius:8px;padding:14px 18px;display:none;align-items:center;gap:12px;margin-bottom:16px;animation:slideDown .25s ease}
+.success-box.show{display:flex}
+@keyframes slideDown{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.success-box-icon{font-size:22px}
+.success-box-text{font-size:13px;line-height:1.6}
+.success-box-text strong{color:var(--green);font-weight:700}
+.badge{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:100px}
+.badge-green{background:var(--green-bg);color:var(--green)}
+.badge-red{background:var(--red-bg);color:var(--red)}
+.badge-blue{background:var(--accent-bg);color:#8b9cf7}
+.badge-yellow{background:var(--yellow-bg);color:var(--yellow)}
+.doc-row{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;background:var(--bg);transition:border-color .15s}
+.doc-row:hover{border-color:var(--border2)}
+.doc-title-text{font-weight:600;font-size:13px;margin-bottom:3px}
+.doc-meta{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.q-row{padding:14px 16px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;background:var(--bg)}
+.q-row.unanswered{border-color:rgba(237,66,69,.3);background:rgba(237,66,69,.03)}
+.q-question{font-weight:600;font-size:13px;margin-bottom:6px}
+.q-answer{font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:8px;white-space:pre-wrap}
+.q-footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.q-add-btn{margin-left:auto}
+.chat-window{background:var(--bg);border:1px solid var(--border);border-radius:8px;height:300px;overflow-y:auto;padding:16px;margin-bottom:12px;display:flex;flex-direction:column;gap:10px}
+.bubble{max-width:75%;padding:9px 13px;border-radius:8px;font-size:13px;line-height:1.6;white-space:pre-wrap}
+.bubble-user{background:var(--accent-bg);border:1px solid rgba(88,101,242,.25);align-self:flex-end}
+.bubble-bot{background:var(--surface2);border:1px solid var(--border2);align-self:flex-start}
+.bubble-sources{margin-top:6px;font-family:var(--mono);font-size:10px;color:var(--muted)}
+.chat-row{display:flex;gap:10px}
+.chat-row input{flex:1}
+.spinner{width:14px;height:14px;border:2px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;display:inline-block;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:40px;font-family:var(--mono);font-size:12px;color:var(--muted);line-height:2}
+.empty-icon{font-size:32px;display:block;margin-bottom:8px}
+.filter-bar{display:flex;gap:8px;margin-bottom:16px}
+.filter-btn{font-family:var(--mono);font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid var(--border2);background:transparent;color:var(--muted);cursor:pointer;transition:all .12s}
+.filter-btn:hover,.filter-btn.active{background:var(--surface2);color:var(--text);border-color:var(--accent)}
+.search-input{font-family:var(--mono);font-size:12px;background:var(--bg);border:1px solid var(--border2);border-radius:7px;padding:7px 12px;color:var(--text);margin-bottom:14px;width:100%;transition:border-color .15s}
+.search-input:focus{outline:none;border-color:var(--accent)}
+.alert{padding:10px 14px;border-radius:7px;font-size:12px;font-family:var(--mono);margin-bottom:14px;line-height:1.6}
+.alert-info{background:var(--accent-bg);border:1px solid rgba(88,101,242,.3);color:#8b9cf7}
+.alert-warn{background:var(--yellow-bg);border:1px solid rgba(250,166,26,.3);color:var(--yellow)}
+.alert-err{background:var(--red-bg);border:1px solid rgba(237,66,69,.3);color:var(--red)}
+.prompt-preview{background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:12px;font-family:var(--mono);font-size:11px;color:var(--text2);line-height:1.7;white-space:pre-wrap;max-height:160px;overflow-y:auto;margin-bottom:14px}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:100;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:12px;padding:24px;width:480px;max-width:95vw}
+.modal-title{font-size:15px;font-weight:700;margin-bottom:6px}
+.modal-desc{font-size:13px;color:var(--text2);margin-bottom:20px}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.conn-test-row{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.conn-test-result{font-family:var(--mono);font-size:12px}
+.conn-test-result.ok{color:var(--green)}
+.conn-test-result.fail{color:var(--red)}
+#toasts{position:fixed;bottom:24px;right:24px;z-index:200;display:flex;flex-direction:column;gap:8px}
+.toast{font-family:var(--mono);font-size:12px;padding:10px 16px;border-radius:8px;background:var(--surface2);border:1px solid var(--border2);animation:toastin .2s ease;max-width:320px}
+.toast.ok{border-color:var(--green);color:var(--green)}
+.toast.err{border-color:var(--red);color:var(--red)}
+.toast.info{border-color:var(--accent);color:#8b9cf7}
+@keyframes toastin{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+.divider{height:1px;background:var(--border);margin:20px 0}
+
+/* ─── MOBILE BOTTOM NAV ─── */
+.mobile-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);z-index:50;padding:0 4px;padding-bottom:env(safe-area-inset-bottom)}
+.mobile-nav-inner{display:flex;align-items:center;justify-content:space-around}
+.mob-btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 10px;background:none;border:none;cursor:pointer;color:var(--muted);font-family:var(--sans);font-size:10px;font-weight:500;flex:1;transition:color .15s;position:relative}
+.mob-btn.active{color:var(--accent)}
+.mob-btn-icon{font-size:18px;line-height:1}
+.mob-badge{position:absolute;top:6px;right:18px;background:var(--red);color:#fff;font-family:var(--mono);font-size:9px;padding:1px 4px;border-radius:100px;min-width:14px;text-align:center}
+
+@media(max-width:768px){
+  /* Show mobile nav, hide desktop sidebar */
+  .mobile-nav{display:block}
+  .sidebar{display:none}
+
+  /* Layout becomes single column, add bottom padding for nav */
+  .layout{height:calc(100vh - 53px)}
+  .main{padding:20px 16px;padding-bottom:80px;height:100%;overflow-y:auto}
+
+  /* Header: hide connection badge text on small screens */
+  .conn-badge span#conn-label{display:none}
+  .setup-btn{font-size:10px;padding:5px 10px}
+
+  /* Stats: stack to 1 column */
+  .stats-grid{grid-template-columns:1fr}
+
+  /* Cards: tighter padding */
+  .card{padding:16px}
+
+  /* Tab bar: scroll horizontally if needed */
+  .tab-bar{width:100%;overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch}
+  .tab-btn{white-space:nowrap;flex-shrink:0}
+
+  /* Page title smaller */
+  .page-title{font-size:17px}
+
+  /* Doc rows: stack actions below title */
+  .doc-row{flex-direction:column;align-items:flex-start;gap:10px}
+  .doc-row .btn{align-self:flex-end}
+
+  /* Question footer: wrap nicely */
+  .q-footer{flex-wrap:wrap}
+  .q-add-btn{margin-left:0;margin-top:4px}
+
+  /* Chat: shorter window on mobile */
+  .chat-window{height:220px}
+  .chat-row{flex-direction:column}
+  .chat-row input{width:100%}
+  .chat-row .btn{width:100%;justify-content:center}
+
+  /* Modal: full width on mobile */
+  .modal{width:95vw;padding:20px 16px;border-radius:10px}
+  .modal-actions{flex-direction:column-reverse}
+  .modal-actions .btn{width:100%;justify-content:center}
+
+  /* Conn test row: stack on small screens */
+  .conn-test-row{flex-direction:column;align-items:flex-start;gap:8px}
+
+  /* Filter bar: scroll */
+  .filter-bar{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+  .filter-btn{white-space:nowrap;flex-shrink:0}
+
+  /* Toast: full width at bottom */
+  #toasts{bottom:72px;left:16px;right:16px}
+  .toast{max-width:100%}
+
+  /* Success box: smaller */
+  .success-box{flex-direction:column;gap:8px;text-align:center}
+
+  /* Settings buttons: stack */
+  #page-settings .card:last-child > div:last-child{flex-direction:column}
+  #page-settings .card:last-child > div:last-child .btn{width:100%;justify-content:center}
+}
+</style>
+</head>
+<body>
+
+<!-- SETUP MODAL -->
+<div class="modal-bg" id="setupModal">
+  <div class="modal">
+    <div class="modal-title">Connect your Worker</div>
+    <div class="modal-desc">Enter your Cloudflare Worker URL and the Admin Secret you set as an environment variable.</div>
+    <label>Worker URL</label>
+    <input type="url" id="cfg-url" placeholder="https://codex-bot-worker.yourname.workers.dev" style="margin-bottom:14px"/>
+    <label>Admin Secret</label>
+    <input type="password" id="cfg-secret" placeholder="Your ADMIN_SECRET from Cloudflare" style="margin-bottom:14px"/>
+    <div class="conn-test-row">
+      <button class="btn btn-ghost btn-sm" id="btn-test-conn" onclick="testConnection()">Test Connection</button>
+      <span class="conn-test-result" id="conn-test-result"></span>
+    </div>
+    <div class="alert alert-info">Your credentials are stored in this browser only. They are never sent anywhere except directly to your own Worker.</div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeSetup()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSetup()">Save & Connect</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD FROM QUESTION MODAL -->
+<div class="modal-bg" id="addModal">
+  <div class="modal">
+    <div class="modal-title">Add to Knowledge Base</div>
+    <div class="modal-desc">Write the correct answer. The bot will use this next time someone asks a similar question.</div>
+    <label>Title</label>
+    <input type="text" id="add-title" placeholder="e.g. How to get the Verified Trader role" style="margin-bottom:14px"/>
+    <label>Correct Answer</label>
+    <textarea id="add-content" rows="6" placeholder="Type the full, correct answer here. More detail = better answers from the bot."></textarea>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeAddModal()">Cancel</button>
+      <button class="btn btn-primary" id="add-modal-btn" onclick="saveFromModal()">Save to Knowledge Base</button>
+    </div>
+  </div>
+</div>
+
+<header class="header">
+  <div class="header-left">
+    <div class="header-logo">🤖</div>
+    <div class="header-title" id="header-bot-name">Codex Bot</div>
+  </div>
+  <div class="header-right">
+    <div class="conn-badge idle" id="conn-badge"><div class="status-dot"></div><span id="conn-label">Not configured</span></div>
+    <button class="setup-btn" onclick="openSetup()">⚙ Configure</button>
+  </div>
+</header>
+
+<!-- MOBILE BOTTOM NAV -->
+<nav class="mobile-nav">
+  <div class="mobile-nav-inner">
+    <button class="mob-btn active" id="mob-overview" onclick="gotoMob('overview',this)"><span class="mob-btn-icon">📊</span>Overview</button>
+    <button class="mob-btn" id="mob-add" onclick="gotoMob('add',this)"><span class="mob-btn-icon">➕</span>Add</button>
+    <button class="mob-btn" id="mob-kb" onclick="gotoMob('kb',this)"><span class="mob-btn-icon">📚</span>KB</button>
+    <button class="mob-btn" id="mob-questions" onclick="gotoMob('questions',this)"><span class="mob-btn-icon">💬</span>Questions</button>
+    <button class="mob-btn" id="mob-test" onclick="gotoMob('test',this)"><span class="mob-btn-icon">🧪</span>Test</button>
+    <button class="mob-btn" id="mob-settings" onclick="gotoMob('settings',this)"><span class="mob-btn-icon">⚙️</span>Settings</button>
+  </div>
+</nav>
+  <aside class="sidebar">
+    <div class="sidebar-label">Dashboard</div>
+    <button class="nav-btn active" onclick="goto('overview',this)"><span class="nav-icon">📊</span>Overview</button>
+    <button class="nav-btn" onclick="goto('add',this)"><span class="nav-icon">➕</span>Add Knowledge</button>
+    <button class="nav-btn" onclick="goto('kb',this)"><span class="nav-icon">📚</span>Knowledge Base</button>
+    <button class="nav-btn" onclick="goto('questions',this)" id="nav-questions"><span class="nav-icon">💬</span>Question Log</button>
+    <div class="sidebar-label" style="margin-top:8px">Config</div>
+    <button class="nav-btn" onclick="goto('settings',this)"><span class="nav-icon">🤖</span>Bot Settings</button>
+    <button class="nav-btn" onclick="goto('test',this)"><span class="nav-icon">🧪</span>Test Bot</button>
+  </aside>
+
+  <main class="main">
+
+    <!-- OVERVIEW -->
+    <div class="page active" id="page-overview">
+      <div class="page-header">
+        <div class="page-title">Overview</div>
+        <div class="page-desc">A quick look at what your bot knows and what it's been asked</div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Docs Indexed</div><div class="stat-num" id="stat-docs">—</div></div>
+        <div class="stat-card"><div class="stat-label">Answered</div><div class="stat-num green" id="stat-ans">—</div></div>
+        <div class="stat-card"><div class="stat-label">Needs Attention</div><div class="stat-num red" id="stat-unans">—</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Unanswered questions — add these to your KB</div>
+        <div id="unans-list"><div class="empty"><span class="empty-icon">✨</span>No unanswered questions yet. Your KB is solid.</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Recent Activity</div>
+        <div id="recent-list"><div class="empty">Loading...</div></div>
+      </div>
+    </div>
+
+    <!-- ADD KNOWLEDGE -->
+    <div class="page" id="page-add">
+      <div class="page-header">
+        <div class="page-title">Add Knowledge</div>
+        <div class="page-desc">Everything you add here becomes instantly searchable by the bot</div>
+      </div>
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchTab('text',this)">✏️ Text</button>
+        <button class="tab-btn" onclick="switchTab('pdf',this)">📄 PDF</button>
+        <button class="tab-btn" onclick="switchTab('notion',this)">🔗 Notion</button>
+      </div>
+
+      <!-- TEXT -->
+      <div class="tab-panel active" id="tab-text">
+        <div class="card">
+          <div id="text-success" class="success-box">
+            <div class="success-box-icon">✅</div>
+            <div class="success-box-text"><strong id="text-success-msg">Saved!</strong><br/>The bot can now answer questions about this topic.</div>
+          </div>
+          <div class="field">
+            <label>Document Title</label>
+            <input type="text" id="txt-title" placeholder="e.g. How to get the Verified Trader role" maxlength="120"/>
+            <div class="field-err" id="txt-title-err">Give this document a title so you can identify it later.</div>
+          </div>
+          <div class="field">
+            <div class="label-row">
+              <label>Content</label>
+              <span class="char-count" id="txt-char-count">0 chars</span>
+            </div>
+            <textarea id="txt-content" rows="10" placeholder="Paste your FAQ answer, server guide, trading rules, role requirements — anything members ask about regularly.&#10;&#10;The more detail you add, the better the bot's answers will be. Aim for at least 100 characters." oninput="updateCharCount('txt-content','txt-char-count',100)"></textarea>
+            <div class="field-err" id="txt-content-err">Content must be at least 100 characters. The bot needs enough context to give a good answer.</div>
+          </div>
+          <button class="btn btn-primary" id="btn-txt" onclick="doIngestText()">Save to Knowledge Base</button>
+        </div>
+      </div>
+
+      <!-- PDF -->
+      <div class="tab-panel" id="tab-pdf">
+        <div class="card">
+          <div id="pdf-success" class="success-box">
+            <div class="success-box-icon">✅</div>
+            <div class="success-box-text"><strong id="pdf-success-msg">PDF indexed!</strong><br/>The bot can now answer questions from this document.</div>
+          </div>
+          <div class="field">
+            <label>Document Title</label>
+            <input type="text" id="pdf-title" placeholder="e.g. Trading Basics Guide" maxlength="120"/>
+            <div class="field-err" id="pdf-title-err">Give this PDF a title so you can find it later.</div>
+          </div>
+          <div class="field">
+            <label>PDF File</label>
+            <div class="file-drop" id="pdf-drop">
+              <input type="file" id="pdf-file" accept=".pdf" onchange="handlePDFFile(this.files[0])"/>
+              <div class="file-drop-label" id="pdf-drop-label">Drop your PDF here or <b>click to browse</b><span class="file-size-hint" style="display:block;margin-top:4px;font-size:10px;color:var(--muted)">Text-based PDFs only · Max 10MB</span></div>
+            </div>
+            <div class="field-err" id="pdf-file-err">Please select a PDF file first.</div>
+          </div>
+          <div class="alert alert-info">Text is extracted in your browser before being sent. Scanned PDFs (image-only) won't work — only PDFs with actual selectable text.</div>
+          <div id="pdf-progress" style="display:none;margin-bottom:14px;font-family:var(--mono);font-size:12px;color:var(--text2);line-height:1.8"></div>
+          <button class="btn btn-primary" id="btn-pdf" onclick="doIngestPDF()">Extract & Index PDF</button>
+        </div>
+      </div>
+
+      <!-- NOTION -->
+      <div class="tab-panel" id="tab-notion">
+        <div class="card">
+          <div id="notion-success" class="success-box">
+            <div class="success-box-icon">✅</div>
+            <div class="success-box-text"><strong id="notion-success-msg">Notion page indexed!</strong><br/>The bot can now answer questions from this page.</div>
+          </div>
+          <div class="field">
+            <label>Document Title</label>
+            <input type="text" id="notion-title" placeholder="e.g. Server Rules & Getting Started Guide" maxlength="120"/>
+            <div class="field-err" id="notion-title-err">Give this page a title.</div>
+          </div>
+          <div class="field">
+            <label>Notion Page URL</label>
+            <input type="url" id="notion-url" placeholder="https://www.notion.so/your-page-title-pageid"/>
+            <div class="field-err" id="notion-url-err">Enter a valid Notion URL.</div>
+          </div>
+          <div class="alert alert-warn">The Notion page must be published to web first: open it in Notion → Share → Publish to web → toggle On. Private pages will fail.</div>
+          <button class="btn btn-primary" id="btn-notion" onclick="doIngestNotion()">Fetch & Index Page</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- KNOWLEDGE BASE -->
+    <div class="page" id="page-kb">
+      <div class="page-header">
+        <div class="page-title">Knowledge Base</div>
+        <div class="page-desc">All indexed documents. Deleting a doc removes it from the bot's memory immediately.</div>
+      </div>
+      <input class="search-input" id="kb-search" placeholder="Search documents..." oninput="renderKB()"/>
+      <div id="kb-list"><div class="empty"><span class="empty-icon">📚</span>Loading...</div></div>
+    </div>
+
+    <!-- QUESTION LOG -->
+    <div class="page" id="page-questions">
+      <div class="page-header">
+        <div class="page-title">Question Log</div>
+        <div class="page-desc">Last 50 questions. Red rows mean the bot didn't have an answer — those are your KB gaps.</div>
+      </div>
+      <div class="filter-bar">
+        <button class="filter-btn active" onclick="filterQ('all',this)">All</button>
+        <button class="filter-btn" onclick="filterQ('answered',this)">✓ Answered</button>
+        <button class="filter-btn" onclick="filterQ('unanswered',this)">✗ Not answered</button>
+      </div>
+      <div id="q-list"><div class="empty">Loading...</div></div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="page" id="page-settings">
+      <div class="page-header">
+        <div class="page-title">Bot Settings</div>
+        <div class="page-desc">Control how the bot introduces itself and how it responds</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Identity</div>
+        <div class="field">
+          <label>Bot Name</label>
+          <input type="text" id="set-name" placeholder="Codex Bot"/>
+        </div>
+        <div class="field">
+          <label>When the bot doesn't know the answer, it says:</label>
+          <input type="text" id="set-unknown" placeholder="I don't have that info — drop a message in #support"/>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">System Prompt</div>
+        <div class="alert alert-info">This is the instruction the bot gets before every answer. Edit it to change tone, language, or rules. Changes take effect on the next question asked.</div>
+        <div class="field">
+          <label>System Prompt</label>
+          <textarea id="set-prompt" rows="8" oninput="updatePromptPreview()" placeholder="Loading current settings..."></textarea>
+        </div>
+        <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em">Preview — what GPT receives on each question</div>
+        <div class="prompt-preview" id="prompt-preview">—</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-primary" id="btn-settings" onclick="saveSettings()">Save Settings</button>
+          <button class="btn btn-ghost" onclick="resetPrompt()">Reset to Default</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TEST BOT -->
+    <div class="page" id="page-test">
+      <div class="page-header">
+        <div class="page-title">Test Bot</div>
+        <div class="page-desc">Ask questions exactly like a Discord member would. Uses your live knowledge base.</div>
+      </div>
+      <div class="card">
+        <div class="chat-window" id="chat-window">
+          <div class="bubble bubble-bot">Hey 👋 Ask me anything — I'll pull the answer from the knowledge base. If I don't know, I'll say so.</div>
+        </div>
+        <div class="chat-row">
+          <input type="text" id="chat-input" placeholder="Type a question and press Enter..." onkeydown="if(event.key==='Enter')doChat()"/>
+          <button class="btn btn-primary" id="btn-chat" onclick="doChat()">Send</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+// ─── STATE ───────────────────────────────────────────────────
+let WORKER = localStorage.getItem('cw') || '';
+let SECRET = localStorage.getItem('cs') || '';
+let allDocs = [];
+let allQuestions = [];
+let qFilter = 'all';
+let chatHistory = [];
+let pdfText = null;
+
+const DEFAULT_PROMPT = `You are a helpful community assistant. Answer questions using ONLY the knowledge base provided. Be friendly, direct, and concise — write like a knowledgeable community member, not a corporate chatbot. Use numbered steps when listing a process. If the answer is not in the knowledge base, say exactly: "I don't have that info — drop a message in #support and a mod will get back to you." Never make anything up.`;
+
+// ─── SETUP ───────────────────────────────────────────────────
+function openSetup(){
+  document.getElementById('cfg-url').value = WORKER;
+  document.getElementById('cfg-secret').value = SECRET;
+  document.getElementById('conn-test-result').textContent = '';
+  document.getElementById('setupModal').classList.add('open');
+}
+function closeSetup(){ document.getElementById('setupModal').classList.remove('open'); }
+
+function saveSetup(){
+  const url = document.getElementById('cfg-url').value.trim().replace(/\/$/,'');
+  const secret = document.getElementById('cfg-secret').value.trim();
+  if(!url){ toast('Enter your Worker URL first','err'); return; }
+  if(!secret){ toast('Enter your Admin Secret first','err'); return; }
+  WORKER = url;
+  SECRET = secret;
+  localStorage.setItem('cw', WORKER);
+  localStorage.setItem('cs', SECRET);
+  closeSetup();
+  toast('Configuration saved','ok');
+  updateConnBadge('loading');
+  init();
+}
+
+async function testConnection(){
+  const url = document.getElementById('cfg-url').value.trim().replace(/\/$/,'');
+  const secret = document.getElementById('cfg-secret').value.trim();
+  const result = document.getElementById('conn-test-result');
+  const btn = document.getElementById('btn-test-conn');
+  if(!url){ result.className='conn-test-result fail'; result.textContent='Enter a Worker URL first'; return; }
+  btn.disabled=true; btn.textContent='Testing...';
+  result.className='conn-test-result'; result.textContent='';
+  try{
+    const res = await fetch(url+'/ping');
+    const data = await res.json();
+    if(data.status==='ok'){
+      const missing = Object.entries(data.vars).filter(([k,v])=>v===false).map(([k])=>k);
+      if(missing.length){
+        result.className='conn-test-result fail';
+        result.textContent = `Connected but missing: ${missing.join(', ')}`;
+      } else {
+        result.className='conn-test-result ok';
+        result.textContent = '✓ Connected — all env vars set';
+      }
+    } else {
+      result.className='conn-test-result fail';
+      result.textContent = 'Worker responded but something is wrong';
+    }
+  }catch(e){
+    result.className='conn-test-result fail';
+    result.textContent = 'Could not reach Worker — check the URL';
+  }
+  btn.disabled=false; btn.textContent='Test Connection';
+}
+
+function updateConnBadge(state, label){
+  const badge = document.getElementById('conn-badge');
+  const lbl = document.getElementById('conn-label');
+  badge.className = 'conn-badge';
+  if(state==='ok'){ badge.classList.add('ok'); lbl.textContent = label||'Connected'; }
+  else if(state==='fail'){ badge.classList.add('fail'); lbl.textContent = label||'Not connected'; }
+  else { badge.classList.add('idle'); lbl.textContent = label||'Not configured'; }
+}
+
+// ─── NAV ─────────────────────────────────────────────────────
+function goto(page, btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  if(btn) btn.classList.add('active');
+  // Sync mobile bottom nav
+  document.querySelectorAll('.mob-btn').forEach(b=>b.classList.remove('active'));
+  const mobBtn = document.getElementById('mob-'+page);
+  if(mobBtn) mobBtn.classList.add('active');
+  if(page==='kb') loadKB();
+  if(page==='questions') loadQuestions();
+  if(page==='settings') loadSettings();
+  if(page==='overview') loadOverview();
+}
+
+// Mobile nav — syncs with desktop goto() and updates bottom nav active state
+function gotoMob(page, btn){
+  goto(page, null);
+  document.querySelectorAll('.mob-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  // Also sync desktop sidebar
+  document.querySelectorAll('.nav-btn').forEach(b=>{
+    if(b.getAttribute('onclick')&&b.getAttribute('onclick').includes("'"+page+"'")) b.classList.add('active');
+    else b.classList.remove('active');
+  });
+}
+
+function switchTab(name, btn){
+  const bar = btn.closest('.tab-bar');
+  bar.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  btn.closest('.page').querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  // Hide success boxes when switching tabs
+  ['text-success','pdf-success','notion-success'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.classList.remove('show');
+  });
+}
+
+// ─── VALIDATION HELPERS ───────────────────────────────────────
+function showErr(inputId, errId, msg){
+  const input = document.getElementById(inputId);
+  const err = document.getElementById(errId);
+  if(input) input.classList.add('err');
+  if(err){ err.textContent = msg||err.textContent; err.classList.add('show'); }
+}
+function clearErr(inputId, errId){
+  const input = document.getElementById(inputId);
+  const err = document.getElementById(errId);
+  if(input) input.classList.remove('err');
+  if(err) err.classList.remove('show');
+}
+function updateCharCount(textareaId, counterId, minChars){
+  const ta = document.getElementById(textareaId);
+  const counter = document.getElementById(counterId);
+  if(!ta||!counter) return;
+  const len = ta.value.length;
+  counter.textContent = len + ' chars';
+  counter.className = 'char-count';
+  if(len === 0) counter.className = 'char-count';
+  else if(len < minChars) counter.className = 'char-count warn';
+  else counter.className = 'char-count ok';
+}
+
+// ─── API ─────────────────────────────────────────────────────
+async function api(path, method='GET', body=null){
+  if(!WORKER){ openSetup(); throw new Error('No worker configured'); }
+  const headers = { 'Content-Type':'application/json', 'X-Admin-Secret': SECRET };
+  const opts = { method, headers };
+  if(body) opts.body = JSON.stringify(body);
+  const res = await fetch(WORKER+path, opts);
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data.error || `Error ${res.status}`);
+  return data;
+}
+
+// ─── TOAST ───────────────────────────────────────────────────
+function toast(msg, type='info'){
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(()=>el.remove(), 3500);
+}
+
+// ─── INGEST TEXT ──────────────────────────────────────────────
+async function doIngestText(){
+  const title = document.getElementById('txt-title').value.trim();
+  const content = document.getElementById('txt-content').value.trim();
+  let valid = true;
+  clearErr('txt-title','txt-title-err');
+  clearErr('txt-content','txt-content-err');
+  if(!title){ showErr('txt-title','txt-title-err','Give this document a title so you can identify it later.'); valid=false; }
+  if(content.length < 100){ showErr('txt-content','txt-content-err',`Content is too short (${content.length} chars). Add more detail — at least 100 characters.`); valid=false; }
+  if(!valid) return;
+  const btn = document.getElementById('btn-txt');
+  btn.disabled=true; btn.innerHTML='<span class="spinner"></span> Saving...';
+  try{
+    const r = await api('/ingest/text','POST',{title,content});
+    const successEl = document.getElementById('text-success');
+    document.getElementById('text-success-msg').textContent = `"${title}" saved — ${r.chunks_saved} chunk${r.chunks_saved!==1?'s':''} indexed`;
+    successEl.classList.add('show');
+    document.getElementById('txt-title').value='';
+    document.getElementById('txt-content').value='';
+    document.getElementById('txt-char-count').textContent='0 chars';
+    document.getElementById('txt-char-count').className='char-count';
+    setTimeout(()=>successEl.classList.remove('show'), 6000);
+  }catch(e){ toast(e.message,'err'); }
+  finally{ btn.disabled=false; btn.textContent='Save to Knowledge Base'; }
+}
+
+// ─── INGEST PDF ───────────────────────────────────────────────
+async function handlePDFFile(file){
+  if(!file) return;
+  if(file.size > 10*1024*1024){ toast('PDF is too large. Max 10MB.','err'); return; }
+  pdfText=null;
+  const progress = document.getElementById('pdf-progress');
+  progress.style.display='block';
+  progress.textContent='📖 Reading PDF...';
+  document.getElementById('pdf-drop-label').innerHTML=`📄 <b>${file.name}</b><span style="display:block;margin-top:4px;font-size:10px;color:var(--muted)">Extracting text...</span>`;
+  clearErr('pdf-file','pdf-file-err');
+  try{
+    const buf = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({data:buf}).promise;
+    let text='';
+    for(let i=1;i<=pdf.numPages;i++){
+      progress.textContent=`📖 Extracting page ${i} of ${pdf.numPages}...`;
+      const page = await pdf.getPage(i);
+      const c = await page.getTextContent();
+      text += c.items.map(item=>item.str).join(' ')+'\n';
+    }
+    pdfText = text.trim();
+    const words = pdfText.split(/\s+/).length;
+    progress.innerHTML=`✅ Done — ${pdf.numPages} page${pdf.numPages!==1?'s':''}, ~${words} words extracted`;
+    document.getElementById('pdf-drop-label').innerHTML=`✅ <b>${file.name}</b> ready to index`;
+  }catch(e){
+    progress.innerHTML=`<span style="color:var(--red)">❌ ${e.message}</span>`;
+    toast('Could not read this PDF','err');
+  }
+}
+
+const dropZone = document.getElementById('pdf-drop');
+dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.classList.add('dragging')});
+dropZone.addEventListener('dragleave',()=>dropZone.classList.remove('dragging'));
+dropZone.addEventListener('drop',e=>{e.preventDefault();dropZone.classList.remove('dragging');const f=e.dataTransfer.files[0];if(f?.type==='application/pdf')handlePDFFile(f);});
+
+async function doIngestPDF(){
+  const title = document.getElementById('pdf-title').value.trim();
+  let valid=true;
+  clearErr('pdf-title','pdf-title-err');
+  clearErr('pdf-file','pdf-file-err');
+  if(!title){ showErr('pdf-title','pdf-title-err','Give this PDF a title.'); valid=false; }
+  if(!pdfText){ showErr('pdf-file','pdf-file-err','Select a PDF file and wait for it to finish extracting.'); valid=false; }
+  if(!valid) return;
+  const btn = document.getElementById('btn-pdf');
+  btn.disabled=true; btn.innerHTML='<span class="spinner"></span> Indexing...';
+  try{
+    const r = await api('/ingest/text','POST',{title,content:pdfText});
+    const successEl = document.getElementById('pdf-success');
+    document.getElementById('pdf-success-msg').textContent=`"${title}" indexed — ${r.chunks_saved} chunks saved`;
+    successEl.classList.add('show');
+    document.getElementById('pdf-title').value='';
+    document.getElementById('pdf-drop-label').innerHTML='Drop your PDF here or <b>click to browse</b><span style="display:block;margin-top:4px;font-size:10px;color:var(--muted)">Text-based PDFs only · Max 10MB</span>';
+    document.getElementById('pdf-progress').style.display='none';
+    pdfText=null;
+    setTimeout(()=>successEl.classList.remove('show'),6000);
+  }catch(e){ toast(e.message,'err'); }
+  finally{ btn.disabled=false; btn.textContent='Extract & Index PDF'; }
+}
+
+// ─── INGEST NOTION ────────────────────────────────────────────
+async function doIngestNotion(){
+  const title = document.getElementById('notion-title').value.trim();
+  const notion_url = document.getElementById('notion-url').value.trim();
+  let valid=true;
+  clearErr('notion-title','notion-title-err');
+  clearErr('notion-url','notion-url-err');
+  if(!title){ showErr('notion-title','notion-title-err','Give this page a title.'); valid=false; }
+  if(!notion_url||!notion_url.includes('notion.so')){ showErr('notion-url','notion-url-err','Enter a valid notion.so URL.'); valid=false; }
+  if(!valid) return;
+  const btn = document.getElementById('btn-notion');
+  btn.disabled=true; btn.innerHTML='<span class="spinner"></span> Fetching page...';
+  try{
+    const r = await api('/ingest/notion','POST',{title,notion_url});
+    const successEl = document.getElementById('notion-success');
+    document.getElementById('notion-success-msg').textContent=`"${title}" indexed — ${r.chunks_saved} chunks saved`;
+    successEl.classList.add('show');
+    document.getElementById('notion-title').value='';
+    document.getElementById('notion-url').value='';
+    setTimeout(()=>successEl.classList.remove('show'),6000);
+  }catch(e){ toast(e.message,'err'); }
+  finally{ btn.disabled=false; btn.textContent='Fetch & Index Page'; }
+}
+
+// ─── KB ──────────────────────────────────────────────────────
+async function loadKB(){
+  document.getElementById('kb-list').innerHTML='<div class="empty">Loading...</div>';
+  try{
+    allDocs = await api('/kb');
+    renderKB();
+  }catch(e){ document.getElementById('kb-list').innerHTML=`<div class="empty"><span class="empty-icon">⚠️</span>${e.message}</div>`; }
+}
+
+function renderKB(){
+  const q = (document.getElementById('kb-search')?.value||'').toLowerCase();
+  const filtered = allDocs.filter(d=>d.doc_title.toLowerCase().includes(q));
+  const icons={manual:'✏️',pdf:'📄',notion:'🔗',correction:'🔁'};
+  const container=document.getElementById('kb-list');
+  if(!filtered.length){
+    container.innerHTML=`<div class="empty"><span class="empty-icon">📚</span>${q?'No documents match that search.':'No documents yet. Add something from the Add Knowledge tab.'}</div>`;
+    return;
+  }
+  container.innerHTML=filtered.map(d=>`
+    <div class="doc-row">
+      <div>
+        <div class="doc-title-text">${escHtml(d.doc_title)}</div>
+        <div class="doc-meta">${icons[d.doc_source]||'📁'} ${d.doc_source} · ${d.chunk_count} chunk${d.chunk_count!==1?'s':''} · Added ${new Date(d.created_at).toLocaleDateString()}</div>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="deleteDoc('${encodeURIComponent(d.doc_title)}',this)">Delete</button>
+    </div>`).join('');
+}
+
+async function deleteDoc(encodedTitle, btn){
+  if(!confirm('Delete this document? The bot will no longer be able to answer questions from it.')) return;
+  btn.disabled=true; btn.textContent='Deleting...';
+  try{
+    await api('/kb/'+encodedTitle,'DELETE');
+    toast('Document deleted','ok');
+    loadKB();
+  }catch(e){ toast(e.message,'err'); btn.disabled=false; btn.textContent='Delete'; }
+}
+
+// ─── QUESTIONS ────────────────────────────────────────────────
+async function loadQuestions(){
+  document.getElementById('q-list').innerHTML='<div class="empty">Loading...</div>';
+  try{
+    allQuestions = await api('/questions');
+    renderQuestions();
+    // Update unread badge
+    const unans = allQuestions.filter(q=>!q.was_answered).length;
+    const badge = document.getElementById('nav-questions').querySelector('.nav-badge');
+    if(unans>0){
+      if(!badge){ const b=document.createElement('span'); b.className='nav-badge'; b.id='q-badge'; document.getElementById('nav-questions').appendChild(b); }
+      document.getElementById('q-badge').textContent=unans;
+    }
+  }catch(e){ document.getElementById('q-list').innerHTML=`<div class="empty">Error: ${e.message}</div>`; }
+}
+
+function filterQ(f, btn){
+  qFilter=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderQuestions();
+}
+
+function renderQuestions(){
+  const filtered=allQuestions.filter(q=>{
+    if(qFilter==='answered') return q.was_answered;
+    if(qFilter==='unanswered') return !q.was_answered;
+    return true;
+  });
+  const container=document.getElementById('q-list');
+  if(!filtered.length){ container.innerHTML=`<div class="empty"><span class="empty-icon">${qFilter==='unanswered'?'🎉':'💬'}</span>${qFilter==='unanswered'?'No unanswered questions. The KB is doing its job.':'No questions logged yet.'}</div>`; return; }
+  container.innerHTML=filtered.map(q=>`
+    <div class="q-row ${!q.was_answered?'unanswered':''}">
+      <div class="q-question">${escHtml(q.question)}</div>
+      <div class="q-answer">${escHtml(q.answer)}</div>
+      <div class="q-footer">
+        <span class="badge ${q.was_answered?'badge-green':'badge-red'}">${q.was_answered?'✓ Answered':'✗ Not in KB'}</span>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--muted)">${new Date(q.created_at).toLocaleString()}</span>
+        ${!q.was_answered?`<button class="btn btn-ghost btn-sm q-add-btn" onclick="openAddModal('${escAttr(q.question)}')">+ Add to KB</button>`:''}
+      </div>
+    </div>`).join('');
+}
+
+// ─── ADD FROM QUESTION ────────────────────────────────────────
+function openAddModal(question){
+  document.getElementById('add-title').value=question.slice(0,80);
+  document.getElementById('add-content').value='';
+  document.getElementById('addModal').classList.add('open');
+}
+function closeAddModal(){ document.getElementById('addModal').classList.remove('open'); }
+
+async function saveFromModal(){
+  const title=document.getElementById('add-title').value.trim();
+  const content=document.getElementById('add-content').value.trim();
+  if(!title||content.length<50){ toast('Add a title and a proper answer (at least 50 characters)','err'); return; }
+  const btn=document.getElementById('add-modal-btn');
+  btn.disabled=true; btn.innerHTML='<span class="spinner"></span> Saving...';
+  try{
+    await api('/ingest/text','POST',{title,content});
+    toast('Saved to knowledge base','ok');
+    closeAddModal();
+    loadQuestions();
+  }catch(e){ toast(e.message,'err'); }
+  finally{ btn.disabled=false; btn.textContent='Save to Knowledge Base'; }
+}
+
+// ─── SETTINGS ────────────────────────────────────────────────
+async function loadSettings(){
+  try{
+    const s=await api('/settings');
+    document.getElementById('set-name').value=s.bot_name||'Codex Bot';
+    document.getElementById('set-prompt').value=s.system_prompt||DEFAULT_PROMPT;
+    document.getElementById('set-unknown').value=s.unknown_reply||'';
+    updatePromptPreview();
+  }catch(e){ toast('Could not load settings: '+e.message,'err'); }
+}
+
+function updatePromptPreview(){
+  const p=document.getElementById('set-prompt')?.value||'';
+  document.getElementById('prompt-preview').textContent=p.slice(0,300)+(p.length>300?'\n...[continues]':'');
+}
+function resetPrompt(){ document.getElementById('set-prompt').value=DEFAULT_PROMPT; updatePromptPreview(); }
+
+async function saveSettings(){
+  const btn=document.getElementById('btn-settings');
+  btn.disabled=true; btn.innerHTML='<span class="spinner"></span> Saving...';
+  try{
+    await api('/settings','POST',{
+      bot_name:document.getElementById('set-name').value.trim(),
+      system_prompt:document.getElementById('set-prompt').value.trim(),
+      unknown_reply:document.getElementById('set-unknown').value.trim(),
+    });
+    document.getElementById('header-bot-name').textContent=document.getElementById('set-name').value.trim()||'Codex Bot';
+    toast('Settings saved','ok');
+  }catch(e){ toast(e.message,'err'); }
+  finally{ btn.disabled=false; btn.textContent='Save Settings'; }
+}
+
+// ─── TEST CHAT ────────────────────────────────────────────────
+async function doChat(){
+  const input=document.getElementById('chat-input');
+  const q=input.value.trim();
+  if(!q) return;
+  input.value='';
+  addBubble(q,'user');
+  const btn=document.getElementById('btn-chat');
+  btn.disabled=true; btn.innerHTML='<span class="spinner"></span>';
+  try{
+    const r=await fetch(WORKER+'/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,history:chatHistory})});
+    const data=await r.json();
+    addBubble(data.answer,'bot',data.sources||[]);
+    chatHistory.push({role:'user',content:q});
+    chatHistory.push({role:'assistant',content:data.answer});
+  }catch(e){ addBubble('Something went wrong: '+e.message,'bot'); }
+  finally{ btn.disabled=false; btn.textContent='Send'; }
+}
+
+function addBubble(text,role,sources=[]){
+  const win=document.getElementById('chat-window');
+  const div=document.createElement('div');
+  div.className=`bubble bubble-${role}`;
+  div.textContent=text;
+  if(sources.length){ const s=document.createElement('div'); s.className='bubble-sources'; s.textContent='📚 '+[...new Set(sources)].join(', '); div.appendChild(s); }
+  win.appendChild(div);
+  win.scrollTop=win.scrollHeight;
+}
+
+// ─── OVERVIEW ────────────────────────────────────────────────
+async function loadOverview(){
+  try{
+    const [docs,qs]=await Promise.all([api('/kb'),api('/questions')]);
+    allDocs=docs; allQuestions=qs;
+    document.getElementById('stat-docs').textContent=docs.length;
+    document.getElementById('stat-ans').textContent=qs.filter(q=>q.was_answered).length;
+    document.getElementById('stat-unans').textContent=qs.filter(q=>!q.was_answered).length;
+    updateConnBadge('ok','Connected');
+    const unans=qs.filter(q=>!q.was_answered).slice(0,5);
+    const unansList=document.getElementById('unans-list');
+    if(!unans.length){ unansList.innerHTML='<div class="empty"><span class="empty-icon">✨</span>No unanswered questions yet. Your KB is in good shape.</div>'; }
+    else{ unansList.innerHTML=unans.map(q=>`
+      <div class="q-row unanswered">
+        <div class="q-question">${escHtml(q.question)}</div>
+        <div class="q-footer">
+          <span class="badge badge-red">Not in KB</span>
+          <span style="font-family:var(--mono);font-size:11px;color:var(--muted)">${new Date(q.created_at).toLocaleString()}</span>
+          <button class="btn btn-ghost btn-sm q-add-btn" onclick="openAddModal('${escAttr(q.question)}')">+ Add to KB</button>
+        </div>
+      </div>`).join(''); }
+    const recent=qs.slice(0,5);
+    const recentList=document.getElementById('recent-list');
+    if(!recent.length){ recentList.innerHTML='<div class="empty"><span class="empty-icon">💬</span>No questions asked yet. Test the bot to get started.</div>'; }
+    else{ recentList.innerHTML=recent.map(q=>`
+      <div class="q-row">
+        <div class="q-question">${escHtml(q.question)}</div>
+        <div class="q-footer">
+          <span class="badge ${q.was_answered?'badge-green':'badge-red'}">${q.was_answered?'✓ Answered':'✗ Not in KB'}</span>
+          <span style="font-family:var(--mono);font-size:11px;color:var(--muted)">${new Date(q.created_at).toLocaleString()}</span>
+        </div>
+      </div>`).join(''); }
+  }catch(e){ updateConnBadge('fail','Not connected'); }
+}
+
+// ─── UTILS ───────────────────────────────────────────────────
+function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escAttr(s){ return String(s).replace(/'/g,"\\'").replace(/"/g,'&quot;'); }
+
+// ─── INIT ─────────────────────────────────────────────────────
+async function init(){
+  loadOverview();
+  try{
+    const s=await api('/settings');
+    if(s.bot_name) document.getElementById('header-bot-name').textContent=s.bot_name;
+  }catch(_){}
+}
+
+if(!WORKER||!SECRET){
+  setTimeout(()=>{ openSetup(); },300);
+} else {
+  init();
+}
+</script>
+</body>
+</html>

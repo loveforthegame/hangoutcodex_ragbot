@@ -1,0 +1,20 @@
+# Cloudflare Wrangler local state (contains your account ID)
+.wrangler/
+
+# Local env files — secrets live in Cloudflare, never here
+.env
+.env.*
+.dev.vars
+
+node_modules/
+
+# Launch video output (kept local)
+brag-output-*/
+
+# Agent pipeline handoffs
+.pipeline/
+
+# OS junk
+Thumbs.db
+desktop.ini
+.DS_Store

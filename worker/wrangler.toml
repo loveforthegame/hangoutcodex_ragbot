@@ -1,0 +1,18 @@
+name = "codex-bot-worker"
+main = "worker.js"
+compatibility_date = "2024-01-01"
+
+# ─── Set these in Cloudflare Dashboard ───────────────────────
+# Workers & Pages → codex-bot-worker → Settings → Variables → Add
+#
+# Variable name          Value
+# ─────────────────────────────────────────────────────────────
+# OPENAI_API_KEY         sk-...  (mark as Secret)
+# SUPABASE_URL           https://xxxxxxxxxxxx.supabase.co
+# SUPABASE_KEY           your anon/public key  (mark as Secret)
+# ADMIN_SECRET           any long random string you make up  (mark as Secret)
+# ALLOWED_ORIGIN         https://your-dashboard.netlify.app
+#
+# IMPORTANT: Mark OPENAI_API_KEY, SUPABASE_KEY, and ADMIN_SECRET
+# as "Secret" (encrypted) — never as plain text variables.
+# ─────────────────────────────────────────────────────────────
