@@ -6,7 +6,7 @@ Member asks in Discord → the Worker embeds the question → pgvector finds the
 
 ## Demo
 
-DEMO_VIDEO_URL_PLACEHOLDER
+https://gist.github.com/user-attachments/assets/65ba95a3-e909-4180-a25f-7298a1d00811
 
 ## Why it's built this way
 
