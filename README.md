@@ -4,6 +4,17 @@ Mods build a private knowledge base. The bot answers member questions from it, a
 
 Member asks in Discord → the Worker embeds the question → pgvector finds the closest-meaning passages in Supabase → GPT answers using only those passages → the question and answer get logged.
 
+## Demo
+
+DEMO_VIDEO_URL_PLACEHOLDER
+
+## Why it's built this way
+
+- **Semantic search, not keyword search.** Questions and knowledge-base entries are compared by meaning (embeddings + pgvector), so a member asking "how do I get the trader role" still matches a doc titled "verified trader requirements."
+- **Refusing to answer is a feature.** If nothing in the knowledge base clears a similarity bar, the bot says it doesn't know instead of letting the model improvise — that's what makes members trust it.
+- **The correction loop is the actual product.** A mod's one-time correction is stored as just another knowledge-base entry, so the next similar question finds it like anything else. No separate "override" system to maintain.
+- **Deliberately boring infrastructure.** A single Cloudflare Worker file and a single static HTML dashboard — no framework, no build step, no server to patch. Free-tier-friendly and almost nothing to break, so the interesting part stays the RAG pipeline and the learning loop, not the plumbing.
+
 ## Layout
 
 ```
@@ -68,5 +79,3 @@ Inferred from the code — the schema itself is not in this repo.
 ## Models
 
 `text-embedding-ada-002` for every embedding — questions and KB chunks must use the same model or the vectors aren't comparable. `gpt-4o-mini` for answers.
-
-More detail in [docs/product_info.md](docs/product_info.md).

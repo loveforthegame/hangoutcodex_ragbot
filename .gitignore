@@ -14,6 +14,10 @@ brag-output-*/
 # Agent pipeline handoffs
 .pipeline/
 
+# Internals-spec doc (exact code line refs, prompt language, tuned params) —
+# kept locally, never pushed even to a private repo
+docs/product_info.md
+
 # OS junk
 Thumbs.db
 desktop.ini
